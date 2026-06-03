@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Smart Paper Tracer</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:'Poppins',sans-serif;
+}
+
+body{
+background:linear-gradient(135deg,#0f172a,#1e293b);
+min-height:100vh;
+display:flex;
+justify-content:center;
+align-items:center;
+padding:30px;
+}
+
+.container{
+width:100%;
+max-width:1000px;
+background:rgba(255,255,255,0.08);
+backdrop-filter:blur(15px);
+border-radius:25px;
+padding:40px;
+color:white;
+box-shadow:0 20px 50px rgba(0,0,0,0.4);
+}
+
+h1{
+text-align:center;
+font-size:40px;
+margin-bottom:10px;
+}
+
+.subtitle{
+text-align:center;
+opacity:.8;
+margin-bottom:35px;
+}
+
+.grid{
+display:grid;
+grid-template-columns:1fr 1fr;
+gap:20px;
+}
+
+.card{
+background:rgba(255,255,255,0.08);
+border:2px dashed rgba(255,255,255,.3);
+border-radius:20px;
+padding:30px;
+text-align:center;
+transition:.3s;
+}
+
+.card:hover{
+transform:translateY(-5px);
+border-color:#38bdf8;
+}
+
+.card h2{
+margin-bottom:15px;
+}
+
+input[type=file]{
+width:100%;
+padding:10px;
+color:white;
+}
+
+button{
+width:100%;
+margin-top:25px;
+padding:15px;
+border:none;
+border-radius:15px;
+font-size:18px;
+font-weight:600;
+cursor:pointer;
+background:#38bdf8;
+color:black;
+transition:.3s;
+}
+
+button:hover{
+transform:scale(1.03);
+}
+
+.result{
+margin-top:30px;
+padding:20px;
+background:rgba(255,255,255,.08);
+border-radius:15px;
+display:none;
+}
+
+.score{
+font-size:50px;
+font-weight:bold;
+color:#4ade80;
+text-align:center;
+}
+
+table{
+width:100%;
+margin-top:20px;
+border-collapse:collapse;
+}
+
+th,td{
+padding:10px;
+border-bottom:1px solid rgba(255,255,255,.2);
+text-align:left;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>📄 Smart Paper Tracer</h1>
+<p class="subtitle">Automatic Answer Sheet Evaluation Prototype</p>
+
+<div class="grid">
+
+<div class="card">
+<h2>Answer Key</h2>
+<input type="file" id="answerFile">
+</div>
+
+<div class="card">
+<h2>Student Paper</h2>
+<input type="file" id="studentFile">
+</div>
+
+</div>
+
+<button onclick="evaluatePaper()">
+🚀 Evaluate Paper
+</button>
+<h3 id="studentName"></h3>
+<h4 id="rollNo"></h4>
+<div class="result" id="resultBox">
+
+<div class="score" id="score">
+--
+</div>
+
+<table>
+<thead>
+<tr>
+<th>Question</th>
+<th>Answer Key</th>
+<th>Student</th>
+<th>Match %</th>
+</tr>
+</thead>
+
+<tbody id="tableBody"></tbody>
+
+</table>
+
+</div>
+
+</div>
+
+<script>
+
+async function evaluatePaper(){
+
+const answerFile=document.getElementById("answerFile").files[0];
+const studentFile=document.getElementById("studentFile").files[0];
+
+if(!answerFile || !studentFile){
+alert("Upload both files");
+return;
+}
+
+let formData=new FormData();
+
+formData.append("answer_key",answerFile);
+formData.append("student_sheet",studentFile);
+
+const res=await fetch("http://127.0.0.1:5000/analyze",{
+method:"POST",
+body:formData
+});
+
+if(!res.ok){
+const err=await res.text();
+alert(err);
+return;
+}
+
+const data=await res.json();
+
+document.getElementById("resultBox").style.display="block";
+
+document.getElementById("score").innerText=
+data.total_score + "%";
+
+let html="";
+
+data.results.forEach(item=>{
+
+html+=`
+<tr>
+<td>${item.question}</td>
+<td>${item.answer}</td>
+<td>${item.student}</td>
+<td>${item.score}%</td>
+</tr>
+`;
+
+});
+
+document.getElementById("tableBody").innerHTML=html;
+
+}
+document.getElementById("studentName").innerText =
+"Student : " + data.student_name;
+
+document.getElementById("rollNo").innerText =
+"Roll No : " + data.roll_no;
+
+</script>
+
+</body>
+</html>
